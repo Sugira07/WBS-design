@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Task;
+use Illuminate\Support\Facades\Cache;
 
 class TaskController extends Controller
 {
     // GET /api/tasks
     public function index()
     {
-        $tasks = Task::all();
+    $tasks = Cache::remember('tasks.index', 60, function () {
+        return Task::all();
+    });
 
-        return response()->json($tasks, 200);
+    return response()->json($tasks);
     }
 
     // POST /api/tasks
@@ -23,10 +26,12 @@ class TaskController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'status' => 'nullable|string',
-            '79049' => 'required|string'
+            'album_number' => 'required|string'
         ]);
 
-        $task = Task::create($validated);
+	$task = Task::create($validated);
+	
+	Cache::forget('tasks.index');
 
         return response()->json($task, 201);
     }
@@ -47,10 +52,13 @@ class TaskController extends Controller
         $validated = $request->validate([
             'title' => 'sometimes|string|max:255',
             'description' => 'nullable|string',
-            'status' => 'nullable|string'
+	    'status' => 'nullable|string',
+	    'album_number' => 'sometimes|string'
         ]);
 
-        $task->update($validated);
+	$task->update($validated);
+
+	Cache::forget('tasks.index');
 
         return response()->json($task, 200);
     }
@@ -59,7 +67,9 @@ class TaskController extends Controller
     public function destroy($id)
     {
         $task = Task::findOrFail($id);
-        $task->delete();
+	$task->delete();
+
+	Cache::forget('tasks.index');
 
         return response()->json(null, 204);
     }
