@@ -11,27 +11,20 @@ class TaskController extends Controller
 {
     // GET /api/tasks
     public function index()
-    {
+{
     $tasks = Cache::remember('tasks.index', 60, function () {
-        return Task::all();
+        return \App\Models\Task::all()->toArray(); // 🔥 important
     });
 
     return response()->json($tasks);
-    }
+}
 
     // POST /api/tasks
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'status' => 'nullable|string',
-            'album_number' => 'required|string'
-        ]);
+        $task = Task::create($request->all());
 
-	$task = Task::create($validated);
-	
-	Cache::forget('tasks.index');
+        Cache::forget('tasks.index');
 
         return response()->json($task, 201);
     }
@@ -48,17 +41,9 @@ class TaskController extends Controller
     public function update(Request $request, $id)
     {
         $task = Task::findOrFail($id);
+        $task->update($request->all());
 
-        $validated = $request->validate([
-            'title' => 'sometimes|string|max:255',
-            'description' => 'nullable|string',
-	    'status' => 'nullable|string',
-	    'album_number' => 'sometimes|string'
-        ]);
-
-	$task->update($validated);
-
-	Cache::forget('tasks.index');
+        Cache::forget('tasks.index');
 
         return response()->json($task, 200);
     }
@@ -67,9 +52,9 @@ class TaskController extends Controller
     public function destroy($id)
     {
         $task = Task::findOrFail($id);
-	$task->delete();
+        $task->delete();
 
-	Cache::forget('tasks.index');
+        Cache::forget('tasks.index');
 
         return response()->json(null, 204);
     }
